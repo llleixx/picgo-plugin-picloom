@@ -12,6 +12,7 @@ const buildResult = await Bun.build({
   outdir: distDir,
   target: "node",
   format: "cjs",
+  external: ["electron"],
   naming: "index.cjs",
   sourcemap: "none",
   minify: false,

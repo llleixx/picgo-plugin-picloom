@@ -255,7 +255,7 @@ async function prepare() {
   console.log(`Prepared ${tag} at ${sha}`);
 }
 
-async function finalize(expectedSha: string) {
+async function finalize(expectedSha: string, assetPaths: string[] = []) {
   assert.ok(
     /^[0-9a-f]{40}$/i.test(expectedSha),
     `Invalid commit SHA: ${expectedSha}`,
@@ -345,6 +345,7 @@ async function finalize(expectedSha: string) {
     "--notes",
     notes,
     "--latest",
+    ...assetPaths,
   ]);
   console.log(`Published GitHub Release ${tag}`);
 }
@@ -356,7 +357,7 @@ if (import.meta.main) {
   } else if (mode === "finalize") {
     const sha = process.argv[3];
     assert.ok(sha, "Commit SHA argument is required");
-    await finalize(sha);
+    await finalize(sha, process.argv.slice(4));
   } else {
     throw new Error("Expected prepare or finalize");
   }

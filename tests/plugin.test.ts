@@ -468,30 +468,32 @@ describe("picgo-plugin-picloom integration with PicGo-Core", () => {
     const menus = plugin.guiMenu!(ctx);
     expect(menus).toHaveLength(2);
 
-    let capturedChoices: Array<{ name?: string; value?: unknown }> = [];
-    let capturedTips = "";
+    let capturedButtons: string[] = [];
+    let capturedDetail = "";
     const toasts: Array<{ title: string; body: string }> = [];
     const boxes: Array<{ title: string; message: string; type?: string }> = [];
 
-    // 1. Switch profile via showConfigDialog (current profile is unavailable -> warns in tips and switches to prof-hd)
+    // 1. Switch profile via native showMessageBox (choices: [0] default, [1] prof-default, [2] prof-hd, [3] Cancel)
     await menus[0]!.handle(ctx, {
-      showConfigDialog: async (opts: {
-        tips?: string;
-        config: Array<{ choices?: Array<{ name?: string; value?: unknown }> }>;
-      }) => {
-        capturedTips = opts.tips ?? "";
-        capturedChoices = opts.config[0]?.choices ?? [];
-        return { profileId: "prof-hd" };
-      },
       showNotification: (n: { title: string; body: string }) => toasts.push(n),
-      showMessageBox: async (b: { title: string; message: string; type?: string }) => {
-        boxes.push(b);
-        return { result: 0 };
+      showMessageBox: async (b: {
+        title: string;
+        message: string;
+        detail?: string;
+        buttons?: string[];
+        cancelId?: number;
+        type?: string;
+      }) => {
+        capturedButtons = b.buttons ?? [];
+        capturedDetail = b.detail ?? "";
+        expect(b.cancelId).toBe(3);
+        return { result: 2 };
       },
     });
 
-    expect(capturedTips).toContain("prof-disabled");
-    expect(capturedChoices.map((c) => c.value)).toEqual(["", "prof-default", "prof-hd"]);
+    expect(capturedDetail).toContain("prof-disabled");
+    expect(capturedButtons).toHaveLength(4);
+    expect(capturedButtons[2]).toContain("HD Archive");
     expect(ctx.getConfig<Record<string, unknown>>("picBed.picloom")?.profileId).toBe("prof-hd");
     expect(ctx.uploaderConfig.getActiveConfig("picloom")?.profileId).toBe("prof-hd");
     expect(toasts).toHaveLength(1);
@@ -506,7 +508,77 @@ describe("picgo-plugin-picloom integration with PicGo-Core", () => {
     });
     expect(boxes).toHaveLength(1);
     expect(boxes[0]?.type).toBe("info");
+    expect(boxes[0]?.message).toContain("Default");
     expect(boxes[0]?.message).toContain("HD Archive");
+  });
+
+  test("guiMenu supports choosing a specific non-default PicGo config without hijacking defaultId or picBed.current", async () => {
+    const ctx = await createPicGoInstance({
+      serverUrl,
+      token: "secret_token_123",
+      profileId: "prof-default",
+    });
+
+    // Add a second config ("Backup") while keeping "Default" active, and switch active uploader to "smms"
+    ctx.uploaderConfig.createOrUpdate(UPLOADER_ID, "Backup", {
+      serverUrl,
+      token: "secret_token_123",
+      profileId: "",
+    });
+    ctx.uploaderConfig.use(UPLOADER_ID, "Default");
+    ctx.saveConfig({ "picBed.current": "smms", "picBed.uploader": "smms" });
+
+    const plugin = ctx.pluginLoader.getPlugin("picgo-plugin-picloom")!;
+    const menus = plugin.guiMenu!(ctx);
+
+    let step = 0;
+    const dialogCalls: Array<{ title: string; message: string; buttons?: string[] }> = [];
+
+    // Step 1: Select "Backup" (index 1) in Switch Upload Profile -> Step 2: Select "prof-hd" (index 2)
+    await menus[0]!.handle(ctx, {
+      showNotification: () => {},
+      showMessageBox: async (b: { title: string; message: string; buttons?: string[] }) => {
+        dialogCalls.push(b);
+        step += 1;
+        if (step === 1) {
+          // Choosing among ["Default", "Backup", "Cancel"]
+          return { result: 1 };
+        }
+        // Choosing among ["Follow Default", "Blog Images", "HD Archive", "Cancel"]
+        return { result: 2 };
+      },
+    });
+
+    expect(dialogCalls).toHaveLength(2);
+    expect(dialogCalls[0]?.buttons).toHaveLength(3);
+    expect(dialogCalls[0]?.buttons?.[0]).toContain("Default");
+    expect(dialogCalls[0]?.buttons?.[1]).toContain("Backup");
+
+    // Verify "Backup" was updated to prof-hd while "Default" stayed active and picBed.current stayed "smms"
+    const allConfigs = ctx.uploaderConfig.getConfigList(UPLOADER_ID);
+    const defaultCfg = allConfigs.find((c) => c._configName === "Default")!;
+    const backupCfg = allConfigs.find((c) => c._configName === "Backup")!;
+    expect(defaultCfg.profileId).toBe("prof-default");
+    expect(backupCfg.profileId).toBe("prof-hd");
+    expect(ctx.uploaderConfig.getActiveConfig(UPLOADER_ID)?._configName).toBe("Default");
+    expect(ctx.getConfig<Record<string, unknown>>("picBed.picloom")?.profileId).toBe(
+      "prof-default",
+    );
+    expect(ctx.getConfig<string>("picBed.current")).toBe("smms");
+
+    // Test Connection on "Backup" (step 1: pick index 1 -> step 2: inspect status box)
+    step = 0;
+    let statusMessage = "";
+    await menus[1]!.handle(ctx, {
+      showMessageBox: async (b: { message: string }) => {
+        step += 1;
+        if (step === 1) return { result: 1 };
+        statusMessage = b.message;
+        return { result: 0 };
+      },
+    });
+    expect(statusMessage).toContain("Backup");
+    expect(statusMessage).toContain("HD Archive");
   });
 
   test("compiled CJS bundle loads cleanly as @picloom/picgo-plugin-picloom through PicGo disk PluginLoader.load()", async () => {

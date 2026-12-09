@@ -7,6 +7,7 @@ import {
 } from "./client";
 import {
   buildConfigSchema,
+  listUploaderConfigs,
   normalizeServerUrl,
   normalizeToken,
   readRawUploaderConfig,
@@ -44,12 +45,25 @@ function registerCliCommands(ctx: IPicGo): void {
 
       cmd
         .command("profiles")
-        .description("List upload profiles available to the configured Picloom server and token")
-        .option("-u, --use <profileId>", 'Set active upload profile ID (use "default" to clear)')
+        .description("List upload profiles available to a Picloom uploader config")
+        .option("-c, --config <configName>", "Target PicGo config name (defaults to active config)")
+        .option("-u, --use <profileId>", 'Set upload profile ID (use "default" to clear)')
         .option("--json", "Output JSON")
-        .action(async (opts: { use?: string; json?: boolean }) => {
+        .action(async (opts: { config?: string; use?: string; json?: boolean }) => {
           try {
-            const raw = readRawUploaderConfig(cliCtx);
+            const entries = listUploaderConfigs(cliCtx);
+            let targetEntry = entries.find((item) => item.isActive) ?? entries[0];
+            if (typeof opts.config === "string" && opts.config.trim()) {
+              const wanted = opts.config.trim().toLowerCase();
+              const matchedEntry = entries.find(
+                (item) => item.name?.trim().toLowerCase() === wanted,
+              );
+              if (!matchedEntry) {
+                throw new Error(`PicGo uploader config "${opts.config.trim()}" not found`);
+              }
+              targetEntry = matchedEntry;
+            }
+            const raw = targetEntry?.config ?? readRawUploaderConfig(cliCtx);
             const serverUrl = normalizeServerUrl(raw.serverUrl);
             const token = normalizeToken(raw.token);
 
@@ -67,11 +81,12 @@ function registerCliCommands(ctx: IPicGo): void {
                   );
                 }
               }
-              saveUploaderConfigPatch(cliCtx, { profileId: target });
+              saveUploaderConfigPatch(cliCtx, { profileId: target }, targetEntry?.id);
+              const prefix = targetEntry?.name ? `[${targetEntry.name}] ` : "";
               cliCtx.log.success(
                 target
-                  ? `Active Picloom upload profile set to ${target}`
-                  : "Active Picloom upload profile set to follow server default",
+                  ? `${prefix}Picloom upload profile set to ${target}`
+                  : `${prefix}Picloom upload profile set to follow server default`,
               );
               return;
             }
@@ -86,6 +101,7 @@ function registerCliCommands(ctx: IPicGo): void {
               console.log(
                 JSON.stringify(
                   {
+                    configName: targetEntry?.name ?? null,
                     configuredProfileId: configuredId,
                     defaults,
                     profiles,

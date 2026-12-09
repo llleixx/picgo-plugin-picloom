@@ -13,6 +13,8 @@
 picgo install @picloom/picgo-plugin-picloom
 ```
 
+- **免 Node.js 手动安装**：从 [GitHub Releases](https://github.com/llleixx/picgo-plugin-picloom/releases) 下载 `picgo-plugin-picloom-<版本>.zip`，将解压出的 `picgo-plugin-picloom` 目录放到 `<PicGo 数据目录>/node_modules/@picloom/picgo-plugin-picloom`（Windows 为 `%APPDATA%\picgo\node_modules\@picloom\picgo-plugin-picloom`），在 `<PicGo 数据目录>/package.json` 的 `"dependencies"` 中加入 `"@picloom/picgo-plugin-picloom": "^<版本>"` 后重启 PicGo。
+
 ## 配置
 
 在 PicGo **图床设置 → Picloom**（或执行 `picgo set uploader picloom`）填写以下配置并设为默认图床：
@@ -30,14 +32,15 @@ picgo install @picloom/picgo-plugin-picloom
 
 ### 切换上传配置与连接检测
 
-- **PicGo 桌面端**：在 **插件设置** 中点击 `picloom` 右侧齿轮菜单：
-  - **切换上传配置**：拉取当前凭证可用的上传配置与默认项，直接选择并写回 `profileId`。
-  - **测试连接与配额状态**：检查站点连通性、令牌权限、当前生效上传配置及分片参数。
+- **PicGo 桌面端**：在 **插件设置** 中点击 `picloom` 右侧齿轮菜单（当存在多份 Picloom 图床配置时，会先提示选择目标配置）：
+  - **切换上传配置**：按所选配置的站点地址与凭证拉取可用上传配置与默认项，仅更新该配置的 `profileId`。
+  - **测试连接与配额状态**：检查所选配置的站点连通性、令牌权限、当前生效上传配置及分片参数。
 - **PicGo CLI**：
 
 ```sh
 picgo picloom profiles
 picgo picloom profiles --use <PROFILE_ID>
+picgo picloom profiles --config <CONFIG_NAME> --use <PROFILE_ID>
 picgo picloom profiles --use default
 ```
 

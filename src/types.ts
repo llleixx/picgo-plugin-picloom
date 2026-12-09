@@ -95,8 +95,12 @@ export interface PicGoGuiDialogOption {
 export interface PicGoMessageBoxOption {
   title: string;
   message: string;
+  detail?: string;
   type?: "none" | "info" | "error" | "question" | "warning";
   buttons?: string[];
+  defaultId?: number;
+  cancelId?: number;
+  noLink?: boolean;
 }
 
 export interface PicGoMessageBoxResult {

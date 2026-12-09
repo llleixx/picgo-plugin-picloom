@@ -13,6 +13,8 @@
 picgo install @picloom/picgo-plugin-picloom
 ```
 
+- **Manual install (without Node.js)**: Download `picgo-plugin-picloom-<version>.zip` from [GitHub Releases](https://github.com/llleixx/picgo-plugin-picloom/releases), extract the `picgo-plugin-picloom` folder to `<PicGo Data Dir>/node_modules/@picloom/picgo-plugin-picloom` (on Windows: `%APPDATA%\picgo\node_modules\@picloom\picgo-plugin-picloom`), add `"@picloom/picgo-plugin-picloom": "^<version>"` under `"dependencies"` in `<PicGo Data Dir>/package.json`, and restart PicGo.
+
 ## Configure
 
 In PicGo **PicBed Settings → Picloom** (or `picgo set uploader picloom`), fill in the fields below and set Picloom as the default uploader:
@@ -30,14 +32,15 @@ In PicGo **PicBed Settings → Picloom** (or `picgo set uploader picloom`), fill
 
 ### Switch upload profiles and test connection
 
-- **PicGo Desktop**: In **Plugin Settings**, open the gear menu on `picloom`:
-  - **Switch Upload Profile**: Fetches available profiles and server defaults for the current token, and updates `profileId`.
-  - **Test Connection & Status**: Verifies server reachability, token permissions, effective upload profile, and chunked upload limits.
+- **PicGo Desktop**: In **Plugin Settings**, open the gear menu on `picloom` (if multiple Picloom configs exist, choose the target config first):
+  - **Switch Upload Profile**: Fetches available profiles and server defaults for that config's server and token, and updates its `profileId`.
+  - **Test Connection & Status**: Verifies server reachability, token permissions, effective upload profile, and chunked upload limits for that config.
 - **PicGo CLI**:
 
 ```sh
 picgo picloom profiles
 picgo picloom profiles --use <PROFILE_ID>
+picgo picloom profiles --config <CONFIG_NAME> --use <PROFILE_ID>
 picgo picloom profiles --use default
 ```
 

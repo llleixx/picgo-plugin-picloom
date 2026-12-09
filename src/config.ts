@@ -196,6 +196,18 @@ export function resolvePicloomConfig(raw: PicloomUploaderConfig | undefined): Re
   };
 }
 
+export interface UploaderConfigEntry {
+  id: string | null;
+  name: string | null;
+  isActive: boolean;
+  config: PicloomUploaderConfig;
+}
+
+interface RawUploaderTypeStore {
+  configList?: Array<Record<string, unknown>>;
+  defaultId?: string;
+}
+
 export function readRawUploaderConfig(ctx: IPicGo): PicloomUploaderConfig {
   const direct = ctx.getConfig<PicloomUploaderConfig | undefined>(`picBed.${UPLOADER_ID}`);
   if (direct && typeof direct === "object") return direct;
@@ -204,10 +216,82 @@ export function readRawUploaderConfig(ctx: IPicGo): PicloomUploaderConfig {
   return {};
 }
 
+export function listUploaderConfigs(ctx: IPicGo): UploaderConfigEntry[] {
+  const list = ctx.uploaderConfig?.getConfigList?.(UPLOADER_ID);
+  if (Array.isArray(list) && list.length > 0) {
+    const active = ctx.uploaderConfig?.getActiveConfig?.(UPLOADER_ID);
+    const activeId = active?._id ?? list[0]?._id ?? null;
+    return list.map((item) => ({
+      id: item._id,
+      name: item._configName,
+      isActive: item._id === activeId,
+      config: item as PicloomUploaderConfig,
+    }));
+  }
+
+  const direct = ctx.getConfig<PicloomUploaderConfig | undefined>(`picBed.${UPLOADER_ID}`);
+  if (direct && typeof direct === "object" && Object.keys(direct).length > 0) {
+    const meta = direct as Record<string, unknown>;
+    return [
+      {
+        id: typeof meta._id === "string" && meta._id.trim() ? meta._id.trim() : null,
+        name:
+          typeof meta._configName === "string" && meta._configName.trim()
+            ? meta._configName.trim()
+            : null,
+        isActive: true,
+        config: direct,
+      },
+    ];
+  }
+
+  return [];
+}
+
 export function saveUploaderConfigPatch(
   ctx: IPicGo,
   patch: Partial<PicloomUploaderConfig>,
+  targetConfigId?: string | null,
 ): void {
+  const store = ctx.getConfig<RawUploaderTypeStore | undefined>(`uploader.${UPLOADER_ID}`);
+  if (store && Array.isArray(store.configList) && store.configList.length > 0) {
+    const effectiveDefaultId =
+      typeof store.defaultId === "string" &&
+      store.configList.some((item) => item._id === store.defaultId)
+        ? store.defaultId
+        : (store.configList[0]?._id as string);
+
+    const resolvedTargetId = targetConfigId || effectiveDefaultId;
+    let found = false;
+    const now = Date.now();
+    const nextList = store.configList.map((item) => {
+      if (item._id !== resolvedTargetId) return item;
+      found = true;
+      return {
+        ...item,
+        ...patch,
+        _id: item._id,
+        _configName: item._configName,
+        _createdAt: item._createdAt,
+        _updatedAt: now,
+      };
+    });
+
+    if (found) {
+      const activeItem =
+        nextList.find((item) => item._id === effectiveDefaultId) ?? nextList[0]!;
+      // Persist uploader store and active picBed mirror without hijacking defaultId or picBed.current.
+      ctx.saveConfig({
+        [`uploader.${UPLOADER_ID}`]: {
+          configList: nextList,
+          defaultId: effectiveDefaultId,
+        },
+        [`picBed.${UPLOADER_ID}`]: activeItem,
+      });
+      return;
+    }
+  }
+
   const current = readRawUploaderConfig(ctx);
   const { _id, _configName, _createdAt, _updatedAt, ...restCurrent } = current as Record<
     string,
