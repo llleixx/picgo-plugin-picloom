@@ -1,0 +1,48 @@
+{
+  "name": "@picloom/picgo-plugin-picloom",
+  "version": "0.1.0",
+  "description": "PicGo uploader plugin for Picloom with automatic chunked upload and profile switching",
+  "author": "picloom",
+  "homepage": "https://github.com/llleixx/picgo-plugin-picloom",
+  "license": "MIT",
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "logo.png",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "picgo",
+    "picgo-plugin",
+    "picgo-gui-plugin",
+    "picloom",
+    "uploader"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/llleixx/picgo-plugin-picloom.git"
+  },
+  "bugs": {
+    "url": "https://github.com/llleixx/picgo-plugin-picloom/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test ./tests",
+    "prepack": "bun run build"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "picgo": "3.2.2",
+    "typescript": "6.0.3"
+  }
+}
