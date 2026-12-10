@@ -436,7 +436,9 @@ describe("picgo-plugin-picloom integration with PicGo-Core", () => {
     });
 
     const notifications: Array<{ title: string; body: string }> = [];
+    const failedErrors: unknown[] = [];
     ctx.on("notification", (n) => notifications.push(n));
+    ctx.on("failed", (e) => failedErrors.push(e));
 
     let caughtError: Error | null = null;
     try {
@@ -453,8 +455,9 @@ describe("picgo-plugin-picloom integration with PicGo-Core", () => {
     const session = [...state.sessions.values()][0]!;
     expect(session.cancelled).toBe(true);
     expect(session.completed).toBe(false);
-    expect(notifications).toHaveLength(1);
-    expect(notifications[0]?.body).toContain("[TOO_LARGE]");
+    // Do not emit manual "notification" on throw because PicGo Desktop's Uploader catch already shows one.
+    expect(notifications).toHaveLength(0);
+    expect(failedErrors).toHaveLength(1);
   });
 
   test("guiMenu switches active upload profile and tests connection status", async () => {

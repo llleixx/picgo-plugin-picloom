@@ -25,13 +25,7 @@ async function handleUpload(ctx: IPicGo): Promise<IPicGo> {
     await uploadBatch(ctx, config);
     return ctx;
   } catch (err) {
-    const apiErr = toPicloomApiError(err, t(ctx, "PICLOOM_UPLOAD_FAILED"));
-    ctx.emit("notification", {
-      title: t(ctx, "PICLOOM_UPLOAD_FAILED"),
-      body: apiErr.message,
-    });
-    ctx.log.error(apiErr);
-    throw apiErr;
+    throw toPicloomApiError(err, t(ctx, "PICLOOM_UPLOAD_FAILED"));
   }
 }
 
