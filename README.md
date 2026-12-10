@@ -6,7 +6,7 @@
 
 ## Install
 
-- **PicGo Desktop**: Open **Plugin Settings**, search `picloom`, and install `@picloom/picgo-plugin-picloom` (or use **Import Local Plugin** for local builds).
+- **PicGo Desktop**: Open **Plugin Settings**, search `@picloom/picgo-plugin-picloom`, and install it (or use **Import Local Plugin** for local builds).
 - **PicGo CLI**:
 
 ```sh

@@ -6,7 +6,7 @@
 
 ## 安装
 
-- **PicGo 桌面端**：打开 **插件设置**，搜索 `picloom` 安装 `@picloom/picgo-plugin-picloom`（本地构建可通过「导入本地插件」加载目录）。
+- **PicGo 桌面端**：打开 **插件设置**，搜索 `@picloom/picgo-plugin-picloom` 并安装（本地构建可通过「导入本地插件」加载目录）。
 - **PicGo CLI**：
 
 ```sh
